@@ -22,10 +22,19 @@ export function CustomPresetDialog({
   const [emoji, setEmoji] = useState(activity?.emoji ?? PRESET_EMOJIS[0])
   const [color, setColor] = useState(activity?.color ?? PRESET_COLORS[0].value)
   const [error, setError] = useState('')
-  const save = onSave ?? onAdd
+  // Creating and editing are separate operations. Prefer the matching handler,
+  // and only fall back to the other one when a caller wires a single callback.
+  const save = isEditing ? (onSave ?? onAdd) : (onAdd ?? onSave)
 
   const handleSubmit = (event) => {
     event.preventDefault()
+    if (typeof save !== 'function') {
+      setError(
+        isEditing ? 'Could not update that activity.' : 'Could not create that activity.',
+      )
+      return
+    }
+
     const result = save({ label, emoji, color })
 
     if (result?.ok) {
@@ -72,6 +81,8 @@ export function CustomPresetDialog({
             autoFocus
             value={label}
             maxLength={MAX_PRESET_NAME_LENGTH}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'preset-name-error' : undefined}
             onChange={(event) => {
               setLabel(event.target.value)
               if (error) setError('')
@@ -92,7 +103,10 @@ export function CustomPresetDialog({
                 type="button"
                 aria-label={`Use ${item}`}
                 aria-pressed={emoji === item}
-                onClick={() => setEmoji(item)}
+                onClick={() => {
+                  setEmoji(item)
+                  if (error) setError('')
+                }}
                 className={cx(
                   'grid aspect-square place-items-center rounded-xl border text-lg transition-colors',
                   emoji === item
@@ -117,7 +131,10 @@ export function CustomPresetDialog({
                 type="button"
                 aria-label={item.name}
                 aria-pressed={color === item.value}
-                onClick={() => setColor(item.value)}
+                onClick={() => {
+                  setColor(item.value)
+                  if (error) setError('')
+                }}
                 className={cx(
                   'grid size-11 place-items-center rounded-full ring-offset-2 ring-offset-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500 dark:ring-offset-zinc-900',
                   color === item.value ? 'ring-2' : 'ring-1 ring-zinc-200 dark:ring-zinc-700',
@@ -158,7 +175,11 @@ export function CustomPresetDialog({
         </div>
 
         {error && (
-          <p role="alert" className="text-sm font-medium text-rose-600 dark:text-rose-400">
+          <p
+            id="preset-name-error"
+            role="alert"
+            className="text-sm font-medium text-rose-600 dark:text-rose-400"
+          >
             {error}
           </p>
         )}

@@ -103,13 +103,15 @@ function CountdownRing({ countdown, preset, onToggle, onReset, onToggleZen, zen 
                 ? 'Paused'
                 : 'Ready'}
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/70 bg-zinc-50/80 px-3 py-1.5 text-xs font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-300">
+          <span className="inline-flex min-w-0 max-w-[13rem] items-center gap-1.5 rounded-full border border-zinc-200/70 bg-zinc-50/80 px-3 py-1.5 text-xs font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-300">
             {isBreak ? (
               <Coffee className="size-3.5 text-amber-500" aria-hidden="true" />
             ) : (
               <span aria-hidden="true">{preset.emoji}</span>
             )}
-            {preset.label}
+            <span className="truncate" title={preset.label}>
+              {preset.label}
+            </span>
           </span>
         </div>
 
@@ -340,13 +342,15 @@ export function CountdownView({
                 Choose a window for deep focus.
               </h2>
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/70 bg-zinc-50/80 px-3 py-1.5 text-xs font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-300">
+            <span className="inline-flex min-w-0 max-w-[13rem] items-center gap-1.5 rounded-full border border-zinc-200/70 bg-zinc-50/80 px-3 py-1.5 text-xs font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-300">
               {isBreak ? (
                 <Coffee className="size-3.5 text-amber-500" aria-hidden="true" />
               ) : (
                 <span aria-hidden="true">{preset.emoji}</span>
               )}
-              {preset.label}
+              <span className="truncate" title={preset.label}>
+                {preset.label}
+              </span>
             </span>
           </div>
 

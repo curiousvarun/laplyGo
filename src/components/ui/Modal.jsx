@@ -74,7 +74,18 @@ export function Modal({
     }
 
     document.addEventListener('keydown', handleKeyDown)
-    const focusTimer = window.setTimeout(() => panelRef.current?.focus(), 20)
+    const focusTimer = window.setTimeout(() => {
+      const panel = panelRef.current
+      if (!panel) return
+      // Respect an element that already claimed focus (for example an
+      // autoFocus input). Otherwise prefer the first form field so dialogs
+      // with a text input are immediately typeable, then fall back to panel.
+      if (panel.contains(document.activeElement)) return
+      const field = panel.querySelector(
+        'input:not([disabled]), textarea:not([disabled]), select:not([disabled])',
+      )
+      ;(field ?? panel).focus()
+    }, 20)
 
     return () => {
       document.removeEventListener('keydown', handleKeyDown)

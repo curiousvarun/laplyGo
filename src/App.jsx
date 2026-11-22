@@ -3,6 +3,7 @@ import {
   BREAK_PRESET,
   COUNTDOWN_BREAK_MINUTES,
   DEFAULT_PRESET_ID,
+  MIN_SESSION_MS,
   STORAGE_KEYS,
 } from './constants.js'
 import { AppShell } from './components/layout/AppShell.jsx'
@@ -220,13 +221,37 @@ export default function App() {
   const handleAddPreset = useCallback(
     (payload) => {
       const result = addPreset(payload)
-      if (result.ok) {
-        selectPreset(result.preset.id)
+      if (!result.ok) return result
+
+      const target = presetDialog?.target ?? 'stopwatch'
+
+      if (target === 'countdown') {
+        if (countdown.isActive || countdown.isComplete) {
+          notify(
+            `${result.preset.label} added. Finish the current countdown to switch to it.`,
+            'success',
+          )
+        } else {
+          setCountdownPresetId(result.preset.id)
+          countdown.setPreset(result.preset.id)
+          notify(`${result.preset.label} added and selected.`, 'success')
+        }
+      } else if (target === 'settings') {
         notify(`${result.preset.label} added.`, 'success')
+      } else if (timer.hasSession) {
+        notify(
+          `${result.preset.label} added. Finish the current session to switch to it.`,
+          'success',
+        )
+      } else {
+        setActivePresetId(result.preset.id)
+        timer.setPreset(result.preset.id)
+        notify(`${result.preset.label} added and selected.`, 'success')
       }
+
       return result
     },
-    [addPreset, notify, selectPreset],
+    [addPreset, countdown, notify, presetDialog?.target, timer],
   )
 
   const handleEditPreset = useCallback(
@@ -334,7 +359,12 @@ export default function App() {
       if (result.reason === 'idle') {
         notify('Start the session first.', 'info')
       } else if (result.reason === 'too-short') {
-        notify('Give it at least one second before saving.', 'info')
+        notify(
+          result.discarded
+            ? 'Too short to save — discarded. Sessions need at least five seconds.'
+            : 'Give it at least five seconds before saving.',
+          'info',
+        )
       }
       return
     }
@@ -354,11 +384,16 @@ export default function App() {
   const handleReset = useCallback(() => {
     if (!timer.canReset) return
     if (timer.hasSession) {
+      if (timer.activeMs < MIN_SESSION_MS) {
+        const result = timer.reset()
+        if (result.ok) notify('Accidental start discarded.', 'info')
+        return
+      }
       setResetTarget('stopwatch')
       return
     }
-    timer.reset()
-    notify('Stopwatch reset.', 'info')
+    const result = timer.reset()
+    if (result.ok) notify('Stopwatch reset.', 'info')
   }, [notify, timer])
 
   const handleCountdownReset = useCallback(() => {
@@ -366,19 +401,19 @@ export default function App() {
       setResetTarget('countdown')
       return
     }
-    countdown.reset()
-    notify('Countdown reset.', 'info')
+    const result = countdown.reset()
+    if (result.ok) notify('Countdown reset.', 'info')
   }, [countdown, notify])
 
   const handleConfirmReset = useCallback(() => {
     const target = resetTarget
     setResetTarget(null)
     if (target === 'countdown') {
-      countdown.reset()
-      notify('Countdown discarded.', 'info')
+      const result = countdown.reset()
+      if (result.ok) notify('Countdown discarded.', 'info')
     } else {
-      timer.reset()
-      notify('Session discarded.', 'info')
+      const result = timer.reset()
+      if (result.ok) notify('Session discarded.', 'info')
     }
   }, [countdown, notify, resetTarget, timer])
 
@@ -575,7 +610,7 @@ export default function App() {
           updateSettings={handleUpdateSettings}
           sessions={sessions}
           customPresets={customPresets}
-          onCreateActivity={() => setPresetDialog({ activity: null })}
+          onCreateActivity={() => setPresetDialog({ activity: null, target: 'settings' })}
           onEditActivity={(activity) => setPresetDialog({ activity })}
           onDeletePreset={handleDeletePreset}
           onImportBackup={handleImportBackup}
@@ -598,7 +633,9 @@ export default function App() {
           zenMode={zenMode}
           onToggleZen={handleToggleZen}
           onSelectPreset={selectCountdownPreset}
-          onOpenCustomPreset={() => setPresetDialog({ activity: null })}
+          onOpenCustomPreset={() =>
+            setPresetDialog({ activity: null, target: 'countdown' })
+          }
           onToggle={handleCountdownToggle}
           onReset={handleCountdownReset}
           onSetDuration={countdown.setDuration}
@@ -618,7 +655,9 @@ export default function App() {
         zenMode={zenMode}
         onToggleZen={handleToggleZen}
         onSelectPreset={selectPreset}
-        onOpenCustomPreset={() => setPresetDialog({ activity: null })}
+        onOpenCustomPreset={() =>
+          setPresetDialog({ activity: null, target: 'stopwatch' })
+        }
         onToggle={handleToggle}
         onSplit={handleSplit}
         onStop={handleStop}
@@ -682,8 +721,8 @@ export default function App() {
           open
           activity={presetDialog.activity}
           onClose={() => setPresetDialog(null)}
-          onAdd={handleAddPreset}
-          onSave={handleEditPreset}
+          onAdd={presetDialog.activity ? undefined : handleAddPreset}
+          onSave={presetDialog.activity ? handleEditPreset : undefined}
         />
       )}
 

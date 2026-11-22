@@ -145,7 +145,9 @@ export function getStudioProgress(sessions = [], liveFocusMs = 0) {
   const liveMs = Number.isFinite(Number(liveFocusMs))
     ? Math.max(0, Number(liveFocusMs))
     : 0
-  const totalFocusMs = savedFocusMs + liveMs
+  const totalFocusMsRaw = savedFocusMs + liveMs
+  const totalFocusMs =
+    Number.isFinite(totalFocusMsRaw) && totalFocusMsRaw > 0 ? totalFocusMsRaw : 0
   const totalMinutes = totalFocusMs / MS_PER_MINUTE
   const completedSessions = uniqueFocusSessions(safeSessions)
 

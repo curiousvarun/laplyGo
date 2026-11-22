@@ -10,7 +10,7 @@ import { formatDateKey } from '../utils/timeFormatters.js'
 import { readStorage, writeStorage } from '../utils/storage.js'
 
 const CLOCK_REANCHOR_GAP_MS = 1500
-const ACTION_GUARD_MS = 140
+const ACTION_GUARD_MS = 250
 
 function perfNow() {
   return typeof performance !== 'undefined' && typeof performance.now === 'function'

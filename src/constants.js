@@ -121,8 +121,8 @@ export const VIEWS = Object.freeze([
   'settings',
 ])
 
-/** Sessions shorter than this are treated as accidental taps. */
-export const MIN_SESSION_MS = 1000
+/** Sessions shorter than this are treated as accidental taps and discarded. */
+export const MIN_SESSION_MS = 5000
 
 /** Splits shorter than this are ignored to avoid double-tap noise. */
 export const MIN_LAP_MS = 200

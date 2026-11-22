@@ -214,8 +214,8 @@ export function SessionSummaryModal({
               <span className="grid size-12 place-items-center rounded-2xl bg-white/10 text-xl">
                 <span aria-hidden="true">{session.presetEmoji}</span>
               </span>
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">
+              <div className="min-w-0">
+                <p className="truncate text-[11px] font-bold uppercase tracking-[0.16em] text-white/45">
                   {session.presetLabel}
                 </p>
                 <h3 className="text-xl font-extrabold tracking-tight">

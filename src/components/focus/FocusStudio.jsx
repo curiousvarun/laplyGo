@@ -1175,7 +1175,10 @@ export function FocusStudio({
   const studio = getStudioProgress(sessions, liveFocusMs)
   const theme =
     STUDIO_THEMES.find((item) => item.id === themeId) ?? STUDIO_THEMES[0]
-  const progressPercent = Math.round(studio.progress * 100)
+  const progressPercent = Math.min(
+    100,
+    Math.floor(studio.progress * 100),
+  )
   const nextLabel = studio.nextStage
     ? `${formatDurationShort(
         studio.minutesToNext * 60_000,

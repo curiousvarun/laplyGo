@@ -4,7 +4,12 @@
  */
 
 function hasWindow() {
-  return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
+  try {
+    return typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
+  } catch {
+    // Accessing localStorage can throw in sandboxed or privacy-restricted frames.
+    return false
+  }
 }
 
 export function readStorage(key, fallback) {
@@ -23,7 +28,9 @@ export function writeStorage(key, value) {
   if (!hasWindow()) return false
 
   try {
-    window.localStorage.setItem(key, JSON.stringify(value))
+    const serialized = JSON.stringify(value)
+    if (typeof serialized !== 'string') return false
+    window.localStorage.setItem(key, serialized)
     return true
   } catch {
     return false

@@ -91,9 +91,11 @@ export function TimerStage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <StatusPill timer={timer} />
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/70 bg-zinc-50/80 px-3 py-1.5 text-xs font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-300">
+          <span className="inline-flex min-w-0 max-w-[13rem] items-center gap-1.5 rounded-full border border-zinc-200/70 bg-zinc-50/80 px-3 py-1.5 text-xs font-semibold text-zinc-600 dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-300">
             <span aria-hidden="true">{preset.emoji}</span>
-            <span>{preset.label}</span>
+            <span className="truncate" title={preset.label}>
+              {preset.label}
+            </span>
           </span>
           {timer.hasSession && (
             <span className="hidden items-center rounded-full bg-zinc-100 px-3 py-1.5 text-xs font-bold tabular-nums text-zinc-600 sm:inline-flex dark:bg-zinc-800 dark:text-zinc-300">

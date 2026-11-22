@@ -12,7 +12,7 @@ import { readStorage, writeStorage } from '../utils/storage.js'
 
 /** A clock that is monotonic while open, but anchored to wall time for reloads. */
 const CLOCK_REANCHOR_GAP_MS = 1500
-const ACTION_GUARD_MS = 140
+const ACTION_GUARD_MS = 250
 const BREAK_COLOR = '#f59e0b'
 
 function perfNow() {
@@ -495,7 +495,8 @@ export function useStopwatch({ initialPresetId = DEFAULT_PRESET_ID, preset }) {
     const perf = perfNow()
     const durationMs = clockElapsed(current.current, perf)
     const interval = intervalRecord(current, current.current, durationMs, epochNow)
-    const intervals = [...current.intervals, interval]
+    const intervals =
+      durationMs > 0 ? [...current.intervals, interval] : [...current.intervals]
     const activeBaseMs = intervals.reduce(
       (total, item) => total + item.durationMs,
       0,
@@ -526,7 +527,8 @@ export function useStopwatch({ initialPresetId = DEFAULT_PRESET_ID, preset }) {
     const perf = perfNow()
     const durationMs = clockElapsed(current.break, perf)
     const breakItem = breakRecord(current, current.break, durationMs, epochNow)
-    const breaks = [...current.breaks, breakItem]
+    const breaks =
+      durationMs > 0 ? [...current.breaks, breakItem] : [...current.breaks]
     const breakBaseMs = breaks.reduce(
       (total, item) => total + item.durationMs,
       0,
@@ -599,18 +601,22 @@ export function useStopwatch({ initialPresetId = DEFAULT_PRESET_ID, preset }) {
 
     if (current.status === 'running' && current.current) {
       const durationMs = clockElapsed(current.current, perf)
-      intervals = [
-        ...intervals,
-        intervalRecord(current, current.current, durationMs, epochNow),
-      ]
+      if (durationMs > 0) {
+        intervals = [
+          ...intervals,
+          intervalRecord(current, current.current, durationMs, epochNow),
+        ]
+      }
     }
 
     if (current.status === 'paused' && current.break) {
       const durationMs = clockElapsed(current.break, perf)
-      breaks = [
-        ...breaks,
-        breakRecord(current, current.break, durationMs, epochNow),
-      ]
+      if (durationMs > 0) {
+        breaks = [
+          ...breaks,
+          breakRecord(current, current.break, durationMs, epochNow),
+        ]
+      }
     }
 
     const totalActiveMs = intervals.reduce(
@@ -623,7 +629,10 @@ export function useStopwatch({ initialPresetId = DEFAULT_PRESET_ID, preset }) {
     )
 
     if (totalActiveMs < MIN_SESSION_MS) {
-      return { ok: false, reason: 'too-short', totalActiveMs }
+      // Accidental taps should not leave a running clock behind or pollute
+      // history with a zero-length entry. Discard the attempt immediately.
+      commit(createIdleState(current.presetId))
+      return { ok: false, reason: 'too-short', totalActiveMs, discarded: true }
     }
 
     const presetSnapshot = presetRef.current

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   BUILTIN_PRESETS,
   MAX_CUSTOM_PRESETS,
@@ -61,10 +61,17 @@ export function usePresets() {
   const [customPresets, setCustomPresets] = useState(() =>
     sanitizeCustomPresets(readStorage(STORAGE_KEYS.presets, [])),
   )
+  const customPresetsRef = useRef(customPresets)
 
   useEffect(() => {
+    customPresetsRef.current = customPresets
     writeStorage(STORAGE_KEYS.presets, customPresets)
   }, [customPresets])
+
+  const commitPresets = useCallback((next) => {
+    customPresetsRef.current = next
+    setCustomPresets(next)
+  }, [])
 
   const addPreset = useCallback(
     ({ label, emoji, color }) => {
@@ -77,13 +84,16 @@ export function usePresets() {
         }
       }
 
-      const allLabels = getAllPresets(customPresets).map((preset) =>
+      // Read through a ref so a rapid double-submit cannot pass duplicate
+      // validation twice before React has committed the first activity.
+      const currentPresets = customPresetsRef.current
+      const allLabels = getAllPresets(currentPresets).map((preset) =>
         preset.label.toLowerCase(),
       )
       if (allLabels.includes(name.toLowerCase())) {
         return { ok: false, error: 'That activity name is already in use.' }
       }
-      if (customPresets.length >= MAX_CUSTOM_PRESETS) {
+      if (currentPresets.length >= MAX_CUSTOM_PRESETS) {
         return {
           ok: false,
           error: `You can save up to ${MAX_CUSTOM_PRESETS} custom activities.`,
@@ -98,15 +108,16 @@ export function usePresets() {
         custom: true,
       }
 
-      setCustomPresets((previous) => [...previous, preset])
+      commitPresets([...currentPresets, preset])
       return { ok: true, preset }
     },
-    [customPresets],
+    [commitPresets],
   )
 
   const editPreset = useCallback(
     (id, { label, emoji, color }) => {
-      const current = customPresets.find((preset) => preset.id === id)
+      const currentPresets = customPresetsRef.current
+      const current = currentPresets.find((preset) => preset.id === id)
       if (!current) {
         return { ok: false, error: 'That custom activity no longer exists.' }
       }
@@ -120,7 +131,7 @@ export function usePresets() {
         }
       }
 
-      const otherLabels = getAllPresets(customPresets)
+      const otherLabels = getAllPresets(currentPresets)
         .filter((preset) => preset.id !== id)
         .map((preset) => preset.label.toLowerCase())
       if (otherLabels.includes(name.toLowerCase())) {
@@ -134,30 +145,34 @@ export function usePresets() {
         color: HEX_COLOR.test(color) ? color : current.color,
       }
 
-      setCustomPresets((previous) =>
-        previous.map((item) => (item.id === id ? preset : item)),
+      commitPresets(
+        currentPresets.map((item) => (item.id === id ? preset : item)),
       )
       return { ok: true, preset }
     },
-    [customPresets],
+    [commitPresets],
   )
 
-  const deletePreset = useCallback((id) => {
-    setCustomPresets((previous) =>
-      previous.filter((preset) => preset.id !== id),
-    )
-  }, [])
+  const deletePreset = useCallback(
+    (id) => {
+      commitPresets(
+        customPresetsRef.current.filter((preset) => preset.id !== id),
+      )
+    },
+    [commitPresets],
+  )
 
   /** Union of cloud and local custom presets, deduped by id and label. */
   const mergePresets = useCallback(
     (remotePresets) => {
       if (!Array.isArray(remotePresets) || remotePresets.length === 0) return 0
 
-      const seenIds = new Set(customPresets.map((preset) => preset.id))
+      const currentPresets = customPresetsRef.current
+      const seenIds = new Set(currentPresets.map((preset) => preset.id))
       const seenLabels = new Set(
-        getAllPresets(customPresets).map((preset) => preset.label.toLowerCase()),
+        getAllPresets(currentPresets).map((preset) => preset.label.toLowerCase()),
       )
-      const next = [...customPresets]
+      const next = [...currentPresets]
 
       for (const candidate of sanitizeCustomPresets(remotePresets)) {
         if (seenIds.has(candidate.id)) continue
@@ -168,11 +183,11 @@ export function usePresets() {
         seenLabels.add(candidate.label.toLowerCase())
       }
 
-      const added = next.length - customPresets.length
-      if (added > 0) setCustomPresets(next)
+      const added = next.length - currentPresets.length
+      if (added > 0) commitPresets(next)
       return added
     },
-    [customPresets],
+    [commitPresets],
   )
 
   return {

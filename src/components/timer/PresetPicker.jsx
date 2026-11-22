@@ -39,7 +39,12 @@ export function PresetPicker({ presets, selectedId, onSelect, onAdd, disabled, c
               <span aria-hidden="true" className="text-sm leading-none">
                 {preset.emoji}
               </span>
-              <span className="whitespace-nowrap">{preset.label}</span>
+              <span
+                className="max-w-[9rem] truncate whitespace-nowrap"
+                title={preset.label}
+              >
+                {preset.label}
+              </span>
             </button>
           )
         })}
