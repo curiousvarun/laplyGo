@@ -60,6 +60,44 @@ npm run build    # production build in dist/
 npm run preview  # preview the production build
 ```
 
+## Optional cloud backend
+
+LaplyGo still works fully offline. Guest sessions, settings, and history stay in
+`localStorage` exactly as before. If you want real cross-device sync, permanent
+daily archives, analytics, Lap Sparks, and Pro entitlements, the repo ships an
+optional async FastAPI backend in [`backend/`](backend/README.md).
+
+Quick start (SQLite, no database server):
+
+```bash
+cd backend
+python -m venv .venv
+# Windows
+.venv\Scripts\activate
+# macOS / Linux
+# source .venv/bin/activate
+
+pip install -r requirements.txt
+copy .env.example .env          # cp on macOS / Linux
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+```
+
+Then point the frontend at it:
+
+```bash
+# root .env
+VITE_API_URL=http://localhost:8000/api/v1
+```
+
+Interactive API docs live at <http://localhost:8000/docs>. The ready client is
+[`src/services/api.js`](src/services/api.js), and
+[`src/services/cloudSyncApi.js`](src/services/cloudSyncApi.js) is a drop-in
+replacement for the preview cloud adapter. No request is made until a signed-in
+action calls the API, so guest mode is unchanged. See
+[`backend/README.md`](backend/README.md) for PostgreSQL, migrations, Spark rules,
+archive limits, webhooks, and the full endpoint list.
+
 ## Architecture
 
 ```text
@@ -182,7 +220,7 @@ Active on Stopwatch and Timer views; ignored while typing in an input, textarea,
 ## Notes and limitations
 
 - Storage is per browser and per origin. Clearing site data removes history; export a backup first.
-- The included account and cloud layer is a local preview, not a real cross-device service. Replace `src/utils/cloudSync.js` to use Supabase, Firebase, or your own API.
+- The bundled account and cloud-sync UI is a local preview. Real cross-device sync is available through the optional [`backend/`](backend/README.md) API; switch the adapter as described there. Guest mode never contacts a server.
 - Browser notifications require explicit permission and a secure context (HTTPS or `localhost`).
 - Wake Lock requires a secure context and browser support.
 - Completion sounds are synthesized after a user gesture; browsers may block audio until the page has been interacted with.

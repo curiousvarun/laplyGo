@@ -17,6 +17,7 @@ export const STORAGE_KEYS = Object.freeze({
   auth: `${STORAGE_PREFIX}.auth.v1`,
   users: `${STORAGE_PREFIX}.users.v1`,
   cloud: `${STORAGE_PREFIX}.cloud.v1`,
+  apiToken: `${STORAGE_PREFIX}.api.token.v1`,
 })
 
 /**
